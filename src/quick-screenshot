@@ -1,0 +1,25 @@
+#!/usr/bin/python3
+import os
+from pathlib import Path
+import runpy
+import sys
+
+root = Path(__file__).resolve().parent
+sys.path.insert(0, str(root))
+if sys.platform != 'linux':
+    raise SystemExit('Quick Screenshot supports Linux only.')
+if '--setup' in sys.argv:
+    if os.geteuid() == 0:
+        raise SystemExit('Run --setup as the desktop user without sudo.')
+    from integration import setup
+    setup(Path(__file__).absolute())
+elif '--uninstall' in sys.argv:
+    if not (root.parent / '.quick-screenshot-managed').exists():
+        raise SystemExit('Native package: run quick-screenshot --remove-setup, then remove quick-screenshot with your package manager.')
+    sys.argv = [str(root / 'install.py'), '--uninstall']
+    runpy.run_path(str(root / 'install.py'), run_name='__main__')
+elif '--remove-setup' in sys.argv:
+    from integration import setup
+    setup(Path(__file__).absolute(), remove=True)
+else:
+    runpy.run_path(str(root / 'quick_capture.py'), run_name='__main__')
